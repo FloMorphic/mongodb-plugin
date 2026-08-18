@@ -1,0 +1,6 @@
+# Platform credentials — never commit
+.env.inflow*
+
+# Build output
+/mongodb-plugin
+__*
