@@ -28,18 +28,24 @@ const (
 // settingsForm is stored by the platform as a reusable settings profile and
 // shipped with every call as body.settings. The plugin keeps nothing.
 //
-// A whole connection string or the discrete fields — either works; a connection
-// string, when given, wins.
+// The connection is a MongoDB URI, MongoDB Compass style: paste a full
+// connection string (the primary, and the only reliable path for replica sets,
+// sharded clusters and Atlas), or fill the grouped fields to *build* a
+// single-host URI. A pasted URI always wins and is used verbatim — the fields
+// below it are then ignored, so cluster/SRV/auth options a builder can't express
+// are never second-guessed.
 var settingsForm = formkit.New("MongoDB connection").
-	Describe("Stored by the platform as a reusable settings profile and shipped with every call as body.settings. The plugin keeps nothing. Give a full connection string, or fill in the fields below.").
+	Describe("The connection is a MongoDB URI. Paste a full connection string below — recommended, and the only reliable way for replica sets, sharded clusters and Atlas — or fill the fields to build a single-host URI. The plugin keeps nothing; the platform ships the profile with every call as body.settings.").
 	SubmitTo("mongodb.meta.ping.check").
 	Add(
-		formkit.Text("uri", "Connection string").
-			Describe("mongodb://user:pass@host:27017/dbname or mongodb+srv://... — given, it wins; leave empty to use the fields below."),
-		formkit.Text("host", "Host").Describe("e.g. localhost or cluster0.abcd.mongodb.net"),
+		formkit.Text("uri", "Connection string (URI)").
+			Describe("mongodb://user:pass@host:27017/dbname or mongodb+srv://user:pass@cluster0.abcd.mongodb.net/dbname. Recommended, and required for clusters and Atlas. When given it is used as-is and the fields below are ignored."),
+	).
+	Group("Or build a URI from fields (single host)",
+		formkit.Text("host", "Host").Describe("e.g. localhost or db.internal. Only for a single host — for a cluster paste a URI above."),
 		formkit.Integer("port", "Port").Default(27017),
 		formkit.Text("database", "Database"),
-		formkit.Text("user", "User"),
+		formkit.Text("user", "User").Describe("Optional — leave blank for a server with no auth."),
 		formkit.Secret("password", "Password"),
 		formkit.Enum("sslmode", "SSL / TLS", "disable", "require").
 			Describe("require turns on TLS (tls=true); disable leaves it off. Atlas (mongodb+srv) always uses TLS.").
@@ -51,12 +57,15 @@ var settingsForm = formkit.New("MongoDB connection").
 		formkit.Enum("directConnection", "Direct connection", "auto", "on", "off").
 			Default("auto").
 			Describe("Connect straight to the host without replica-set discovery. auto turns it on for a single host with no replica-set name — use this for a local or single-node MongoDB whose members advertise an unreachable hostname (e.g. a Docker service name). Set off to force discovery."),
+	).
+	Add(
 		// The button hangs off the last field and its answer appears under it, so
 		// a bad connection is reported while it is being entered rather than by
 		// every node that later fails. It writes no value — saying what it found
-		// is the whole point.
+		// is the whole point. It tests whichever connection is configured: the
+		// pasted URI, or the URI built from the fields.
 		formkit.Text("test", "Test connection").
-			Describe("Press ↻ to check these values against the live server before saving.").
+			Describe("Press ↻ to check the connection against the live server before saving.").
 			Lookup("mongodb.meta.ping.check", "Test connection"),
 	).
 	Build()

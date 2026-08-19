@@ -130,16 +130,21 @@ reference it.
 
 ## Connection (settings profile)
 
-The plugin's set-up form asks for either a full connection string **or** the
-discrete fields:
+The connection is a MongoDB **URI**, the way MongoDB Compass works. The set-up
+form leads with a connection-string field and treats everything else as a way to
+*build* one:
 
-- **Connection string** — `mongodb://user:pass@host:27017/dbname` or
-  `mongodb+srv://user:pass@cluster0.abcd.mongodb.net/dbname`. Given, it wins, and
-  the database is read from its path.
+- **Connection string (URI)** — `mongodb://user:pass@host:27017/dbname` or
+  `mongodb+srv://user:pass@cluster0.abcd.mongodb.net/dbname`. This is the primary
+  input and the **only reliable path for replica sets, sharded clusters and
+  Atlas**. When given it is used **verbatim** — the fields below are ignored, so
+  SRV, multiple hosts, and auth options a builder can't express are never
+  second-guessed. The database is read from the URI path.
 - **Host / Port / Database / User / Password / SSL-TLS / Auth source / Replica
-  set / Direct connection** — used when no connection string is set. **SSL / TLS**
-  `require` turns on `tls=true`; `disable` leaves it off (Atlas `mongodb+srv`
-  always uses TLS).
+  set / Direct connection** — a convenience that composes a **single-host** URI
+  when you don't paste one. **SSL / TLS** `require` turns on `tls=true`; `disable`
+  leaves it off (Atlas `mongodb+srv` always uses TLS). For anything beyond a
+  single host, paste a URI.
 
 Press **Test connection** (↻) to ping the live server before saving. A wrong host
 or port fails fast (~3 s) with the server's own message rather than hanging. Keys
